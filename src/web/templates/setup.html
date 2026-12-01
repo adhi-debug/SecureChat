@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}SecureChat — Setup{% endblock %}
+
+{% block body %}
+<div class="setup-container">
+  <div class="setup-header">
+    {% if user.avatar_url %}
+      <img src="{{ user.avatar_url }}" alt="{{ user.username }}" class="user-avatar" />
+    {% else %}
+      <div class="user-avatar user-avatar-placeholder">{{ user.username[0].upper() }}</div>
+    {% endif %}
+    <div class="user-info">
+      <span class="user-name">{{ user.username }}</span>
+      {% if user.email %}<span class="user-email">{{ user.email }}</span>{% endif %}
+    </div>
+    <a href="/auth/logout" class="btn-logout">Sign out</a>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  <h2 class="setup-title">Start a secure session</h2>
+  <p class="setup-hint">Your IP on this network: <code>{{ local_ip }}</code></p>
+
+  <div class="setup-cards">
+    <!-- Host -->
+    <div class="setup-card">
+      <div class="setup-card-icon">🖥️</div>
+      <h3>Host a Chat</h3>
+      <p class="setup-card-desc">Share your IP and wait for someone to connect.</p>
+      <form action="/setup/host" method="POST" class="setup-form" data-loading>
+        <label class="input-label" for="host-port">Port</label>
+        <input
+          id="host-port"
+          type="number"
+          name="port"
+          value="9000"
+          min="1024"
+          max="65535"
+          class="input-field"
+          required
+        />
+        <button type="submit" class="btn-primary">
+          <span class="btn-text">Start Hosting</span>
+          <span class="spinner" hidden></span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Join -->
+    <div class="setup-card">
+      <div class="setup-card-icon">📡</div>
+      <h3>Join a Chat</h3>
+      <p class="setup-card-desc">Enter the host's IP and port to connect.</p>
+      <form action="/setup/connect" method="POST" class="setup-form" data-loading>
+        <label class="input-label" for="peer-host">Host IP</label>
+        <input
+          id="peer-host"
+          type="text"
+          name="host"
+          placeholder="192.168.1.x"
+          class="input-field"
+          required
+          autocomplete="off"
+        />
+        <label class="input-label" for="peer-port">Port</label>
+        <input
+          id="peer-port"
+          type="number"
+          name="port"
+          value="9000"
+          min="1024"
+          max="65535"
+          class="input-field"
+          required
+        />
+        <button type="submit" class="btn-primary">
+          <span class="btn-text">Connect</span>
+          <span class="spinner" hidden></span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('form[data-loading]').forEach(form => {
+    form.addEventListener('submit', () => {
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.querySelector('.btn-text').hidden = true;
+      btn.querySelector('.spinner').hidden = false;
+    });
+  });
+</script>
+{% endblock %}

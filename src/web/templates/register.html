@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — SecureChat{% endblock %}
+
+{% block body %}
+<main class="auth-layout">
+  <section class="auth-story" aria-label="SecureChat overview">
+    <a class="brand-lockup" href="/" aria-label="SecureChat home">
+      <img src="/static/img/logo.svg" alt="" class="brand-mark" />
+      <span>SecureChat</span>
+    </a>
+    <div class="auth-story-copy">
+      <span class="eyebrow"><span class="status-dot"></span> YOUR SPACE, YOUR PACE</span>
+      <h1>Good conversations start with a little trust.</h1>
+      <p>Create an account, verify your email, then choose who you connect with.</p>
+      <div class="auth-proof">
+        <span class="proof-icon" aria-hidden="true">01</span>
+        <span><strong>Choose your handle</strong><small>Your username becomes your contact identity.</small></span>
+      </div>
+      <div class="auth-proof">
+        <span class="proof-icon" aria-hidden="true">02</span>
+        <span><strong>Verify your email</strong><small>A one-time code confirms account ownership.</small></span>
+      </div>
+    </div>
+    <span class="auth-story-foot">A little more privacy, in every conversation.</span>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-card-brand"><img src="/static/img/logo.svg" alt="" class="brand-mark" /><span>SecureChat</span></div>
+      <span class="eyebrow">GET STARTED</span>
+      <h2>Create account</h2>
+      <p class="auth-subtitle">Set up your profile and verify your Gmail address.</p>
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+      <form method="POST" action="/register" class="manual-form">
+        <label class="form-field">
+          <span>Username</span>
+          <input type="text" name="username" class="input-field" placeholder="e.g. avery_rivera" pattern="[a-zA-Z0-9_]+" title="Only letters, numbers and underscores allowed." required autocomplete="username" />
+        </label>
+        <label class="form-field">
+          <span>Gmail address</span>
+          <input type="email" name="email" class="input-field" placeholder="you@gmail.com" required autocomplete="email" />
+        </label>
+        <label class="form-field">
+          <span>Password</span>
+          <input type="password" name="password" class="input-field" placeholder="At least 6 characters" minlength="6" required autocomplete="new-password" />
+        </label>
+        <button type="submit" class="btn-primary">Create account <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+      <p class="auth-footnote">A generated avatar is created automatically. You can update your username later.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

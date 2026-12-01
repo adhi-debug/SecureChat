@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Account & Security — SecureChat{% endblock %}
+{% block body_class %}profile-page{% endblock %}
+
+{% block body %}
+<main class="account-layout">
+  <header class="account-header">
+    <a href="/portal" class="chat-back-link" aria-label="Back to conversations">←</a>
+    <div><span class="eyebrow">YOUR ACCOUNT</span><h1>Account & security</h1></div>
+    <a href="/logout" class="btn-secondary btn-small">Sign out</a>
+  </header>
+
+  <nav class="account-tabs" aria-label="Account sections">
+    <a href="#profile">Profile</a>
+    <a href="#settings">Appearance</a>
+    <a href="#security">Security</a>
+  </nav>
+
+  <div class="account-grid">
+    <section class="account-card profile-card" id="profile">
+      <div class="profile-summary">
+        <img src="{{ user.avatar_url }}" alt="" class="profile-avatar" />
+        <div>
+          <h2>{{ user.username }}</h2>
+          <p>{{ user.email }}</p>
+        </div>
+        {% if user.verified %}<span class="verified-badge"><span class="status-dot"></span> Verified</span>{% endif %}
+      </div>
+
+      {% if success %}<div class="alert alert-success" role="status">{{ success }}</div>{% endif %}
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+      <form method="POST" action="/profile/update" class="manual-form">
+        <label class="form-field">
+          <span>Username</span>
+          <input type="text" name="username" class="input-field" value="{{ user.username }}" pattern="[a-zA-Z0-9_]+" title="Letters, numbers and underscores only" required autocomplete="username" />
+          <small>Your username is how other people can find you.</small>
+        </label>
+        <button type="submit" class="btn-primary">Save username <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+
+    <section class="account-card" id="settings">
+      <span class="eyebrow">PREFERENCES</span>
+      <h2>Appearance</h2>
+      <p class="card-description">Choose how SecureChat looks on this device.</p>
+      <div class="theme-choices" role="group" aria-label="Color theme">
+        <button type="button" class="theme-choice" data-theme-choice="light" aria-pressed="false">
+          <span class="theme-swatch theme-swatch-light" aria-hidden="true"></span>Light
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="dark" aria-pressed="false">
+          <span class="theme-swatch theme-swatch-dark" aria-hidden="true"></span>Dark
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="system" aria-pressed="false">
+          <span class="theme-swatch theme-swatch-system" aria-hidden="true"></span>System
+        </button>
+      </div>
+      <p class="helper-text" id="theme-status">Your preference is stored in this browser.</p>
+      <div class="card-divider"></div>
+      <a href="/portal" class="text-link">Back to your conversations <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="account-card security-card" id="security">
+      <span class="eyebrow">SECURITY CENTER</span>
+      <h2>Verification & audit</h2>
+      <p class="card-description">Your account is marked as {% if user.verified %}email verified{% else %}unverified{% endif %}. The audit action checks the local hash chain maintained by this server.</p>
+      <section class="security-explainer" aria-labelledby="encryption-explainer-title">
+        <h3 id="encryption-explainer-title">How message encryption works</h3>
+        <ol class="security-steps">
+          <li><strong>Agree on a key in your browsers</strong><span>Each browser uses ECDH on the P-256 curve. Public keys are relayed through the server; both browsers derive the same AES key without sending that key. Compare the full safety number and trust it on this device before sending.</span></li>
+          <li><strong>Encrypt before sending</strong><span>New web-chat text, images, and reaction contents are encrypted in the browser with AES-256-GCM and a fresh 12-byte nonce. The server relays and stores ciphertext. It can still see sender, recipient, timing, delivery state, and which message a reaction belongs to.</span></li>
+          <li><strong>Check the limits</strong><span>The exchanged public keys are not signed, so a first safety-number comparison must happen over a separate trusted channel. This web chat saves its private key in browser local storage; it is not ephemeral and does not provide forward secrecy. Removing saved keys only affects this browser: it cannot erase the other participant’s saved/decrypted messages. This browser must verify its contact’s new safety number before sending or decrypting; the contact must separately verify this browser’s changed key.</span></li>
+          <li><strong>Reports protect message privacy</strong><span>Reports contain the selected category and account names only, never decrypted message text. A server operator can review report metadata in the local database.</span></li>
+          <li><strong>Severe-language filter</strong><span>Before encryption, this browser blocks a basic set of severe English slurs and direct threats; everyday profanity is allowed. Text is not sent to an outside moderation service. The filter can miss variants and can be bypassed by modified clients.</span></li>
+        </ol>
+      </section>
+      <div class="security-summary">
+        <span class="security-summary-icon" aria-hidden="true">◇</span>
+        <span><strong>Audit log integrity</strong><small>Check the local chain for missing or changed entries.</small></span>
+        <span class="security-state" id="audit-status">Not checked</span>
+      </div>
+      <button type="button" class="btn-secondary" id="verify-audit-btn">Verify audit log</button>
+      <p class="audit-result" id="audit-result" aria-live="polite"></p>
+      <section class="local-security-controls" aria-labelledby="local-keys-title">
+        <h3 id="local-keys-title">Keys on this device</h3>
+        <p>Remove this account’s saved chat keys from this browser. This may make older messages and images unreadable here. This browser must verify its contact’s safety number again before sending or decrypting; contacts must separately verify this browser’s changed key. This does not erase the other participant’s copies.</p>
+        <button type="button" class="btn-secondary btn-small" id="remove-local-keys-btn">Remove saved keys</button>
+      </section>
+      <section class="blocked-contacts" aria-labelledby="blocked-contacts-title">
+        <h3 id="blocked-contacts-title">Blocked contacts</h3>
+        {% if blocked_contacts %}
+          <ul>
+            {% for contact in blocked_contacts %}
+              <li><span>{{ contact }}</span><button type="button" class="btn-secondary btn-small" data-unblock-contact="{{ contact }}">Unblock</button></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No blocked contacts.</p>
+        {% endif %}
+      </section>
+      <p class="security-disclaimer">This verifies the server’s local log only. It does not certify peer identity or independently prove that message keys were exchanged with the intended person.</p>
+    </section>
+
+    <section class="account-card danger-card">
+      <span class="eyebrow">ACCOUNT ACTIONS</span>
+      <h2>Delete account</h2>
+      <p class="card-description">Permanently remove your profile and associated messages from this server.</p>
+      <form method="POST" action="/profile/delete" onsubmit="return confirm('Permanently delete your account and associated messages? This cannot be undone.');">
+        <button type="submit" class="btn-danger">Permanently delete account</button>
+      </form>
+    </section>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const profileUsername = {{ user.username | tojson }};
+  (() => {
+    const choices = document.querySelectorAll('[data-theme-choice]');
+    const status = document.getElementById('theme-status');
+    const applyTheme = (theme) => {
+      localStorage.setItem('securechat-theme', theme);
+      if (theme === 'system') {
+        delete document.documentElement.dataset.theme;
+      } else {
+        document.documentElement.dataset.theme = theme;
+      }
+      choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
+      status.textContent = `Using ${theme} appearance.`;
+    };
+
+    const currentTheme = localStorage.getItem('securechat-theme') || 'system';
+    choices.forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.themeChoice === currentTheme));
+      button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
+    });
+
+    const verifyButton = document.getElementById('verify-audit-btn');
+    const auditStatus = document.getElementById('audit-status');
+    const auditResult = document.getElementById('audit-result');
+    const socket = io();
+    verifyButton.addEventListener('click', () => {
+      verifyButton.disabled = true;
+      auditStatus.textContent = 'Checking…';
+      auditResult.textContent = '';
+      socket.emit('verify_audit_log');
+    });
+    socket.on('audit_result', data => {
+      verifyButton.disabled = false;
+      if (data.status === 'ok') {
+        auditStatus.textContent = 'Integrity confirmed';
+        auditResult.textContent = data.message;
+      } else {
+        auditStatus.textContent = 'Issues detected';
+        auditResult.textContent = (data.errors || []).join(' ');
+      }
+    });
+
+    document.getElementById('remove-local-keys-btn')?.addEventListener('click', () => {
+      if (!window.confirm('Remove this account’s saved chat keys from this browser? This cannot erase messages or keys on contacts’ devices, and older messages may become unreadable here.')) return;
+      const prefix = `secchat_key_${profileUsername}_`;
+      const keys = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(prefix)) keys.push(key);
+      }
+      keys.forEach(key => localStorage.removeItem(key));
+      window.alert(`${keys.length} saved key entries removed from this browser. Reopen each chat and compare the new safety number. Contacts keep their existing message copies.`);
+    });
+
+    document.querySelectorAll('[data-unblock-contact]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const peer = button.dataset.unblockContact;
+        try {
+          const response = await fetch('/api/contact/block', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({peer, action: 'unblock'})
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Could not unblock contact.');
+          button.closest('li')?.remove();
+          if (!document.querySelector('[data-unblock-contact]')) {
+            document.querySelector('.blocked-contacts ul')?.remove();
+            const empty = document.createElement('p');
+            empty.textContent = 'No blocked contacts.';
+            document.querySelector('.blocked-contacts')?.appendChild(empty);
+          }
+        } catch (error) {
+          window.alert(error.message);
+        }
+      });
+    });
+  })();
+</script>
+{% endblock %}

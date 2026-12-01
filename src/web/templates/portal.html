@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Messages — SecureChat{% endblock %}
+{% block body_class %}portal-page{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand-lockup app-brand" href="/portal">
+      <img src="/static/img/logo.svg" alt="" class="brand-mark" />
+      <span>SecureChat</span>
+    </a>
+
+    <nav class="app-nav" aria-label="Workspace">
+      <a href="#chats" class="nav-link is-active" data-view="chats">
+        <span class="nav-glyph" aria-hidden="true">▤</span><span>Messages</span>
+      </a>
+      <a href="#contacts" class="nav-link" data-view="contacts">
+        <span class="nav-glyph" aria-hidden="true">＋</span><span>Find people</span>
+      </a>
+      <a href="#requests" class="nav-link" data-view="requests">
+        <span class="nav-glyph" aria-hidden="true">↗</span><span>Requests</span>
+        {% if incoming_requests %}<span class="nav-count" id="request-count">{{ incoming_requests|length }}</span>{% else %}<span class="nav-count" id="request-count" hidden>0</span>{% endif %}
+      </a>
+      <a href="/profile#security" class="nav-link">
+        <span class="nav-glyph" aria-hidden="true">◇</span><span>Security</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-section-heading">
+      <span>YOUR CHATS</span>
+      <button type="button" class="icon-button" title="Find people" aria-label="Find people" data-view="contacts">＋</button>
+    </div>
+    <div class="conversation-list" id="conversations-list">
+      {% if friends %}
+        {% for f in friends %}
+          <a href="/chat/{{ f.username }}" class="conversation-item {% if active_peer is defined and active_peer.username == f.username %}is-active{% endif %}">
+            <img src="{{ f.avatar_url }}" alt="" class="user-avatar" />
+            <span class="conversation-copy">
+              <span class="conversation-title"><strong>{{ f.username }}</strong><time>{{ f.last_time or '' }}</time></span>
+              <span class="conversation-preview">{{ f.last_message or 'Encrypted chat bridge active' }}</span>
+            </span>
+          </a>
+        {% endfor %}
+      {% else %}
+        <p class="sidebar-empty">Your accepted contacts will appear here.</p>
+      {% endif %}
+    </div>
+
+    <div class="sidebar-account">
+      <a href="/profile" class="account-link">
+        <img src="{{ user.avatar_url }}" alt="" class="user-avatar" />
+        <span class="account-copy"><strong>{{ user.username }}</strong><small>{{ user.email }}</small></span>
+      </a>
+      <a href="/logout" class="icon-button logout-button" title="Sign out" aria-label="Sign out">↗</a>
+    </div>
+  </aside>
+
+  <main class="main-panel">
+    {% block chat_content %}
+    <section class="route-view" id="view-chats">
+      <header class="view-header">
+        <div><span class="eyebrow">YOUR PRIVATE SPACE</span><h1>Messages</h1></div>
+        <a class="header-account-link" href="/profile">Account settings <span aria-hidden="true">→</span></a>
+      </header>
+      <div class="welcome-card">
+        <span class="welcome-orb" aria-hidden="true">S</span>
+        <span class="eyebrow">WELCOME TO SECURECHAT</span>
+        <h2>Your space, your pace.</h2>
+        <p>Choose an accepted contact to open a conversation, or find someone new to connect with.</p>
+        <div class="welcome-actions">
+          <button type="button" class="btn-primary btn-compact" data-view="contacts">Find people <span aria-hidden="true">→</span></button>
+          <button type="button" class="btn-secondary btn-compact" data-view="requests">Review requests</button>
+        </div>
+      </div>
+      <div class="info-strip">
+        <span class="info-icon" aria-hidden="true">◇</span>
+        <span><strong>Key exchange happens when both peers are online.</strong><small>Check a chat’s session details before sharing sensitive information.</small></span>
+        <a href="/profile#security" aria-label="Open security details">→</a>
+      </div>
+    </section>
+
+    <section class="route-view" id="view-contacts" hidden>
+      <header class="view-header">
+        <div><span class="eyebrow">GROW YOUR NETWORK</span><h1>Find people</h1></div>
+        <button type="button" class="mobile-back-link" data-view="chats">Back to chats</button>
+      </header>
+      <div class="directory-card">
+        <label for="user-search-input" class="form-field">
+          <span>Search by username</span>
+          <input type="search" id="user-search-input" class="input-field" placeholder="Start typing a username…" autocomplete="off" />
+        </label>
+        <p class="helper-text">Send a chat request to connect. Conversations begin after the recipient accepts.</p>
+        <div id="search-results" class="directory-results" aria-live="polite">
+          <div class="empty-state compact-empty"><span class="empty-mark">⌕</span><strong>Search for someone</strong><p>Matching usernames will appear here.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="route-view" id="view-requests" hidden>
+      <header class="view-header">
+        <div><span class="eyebrow">CONNECTIONS</span><h1>Message requests</h1></div>
+        <button type="button" class="mobile-back-link" data-view="chats">Back to chats</button>
+      </header>
+      <div class="requests-card">
+        <p class="helper-text">Accept a request to add the person to your chat list, or decline it.</p>
+        <div id="pending-requests-list" class="requests-list">
+          {% for req in incoming_requests %}
+            <article class="request-item" id="req-box-{{ req.sender }}">
+              <img src="{{ req.avatar_url }}" alt="" class="user-avatar" />
+              <div class="request-copy"><strong>{{ req.sender }}</strong><small>wants to start a conversation</small></div>
+              <div class="request-actions">
+                <button type="button" class="btn-accept" data-sender="{{ req.sender }}" data-action="accepted">Accept</button>
+                <button type="button" class="btn-decline" data-sender="{{ req.sender }}" data-action="declined">Decline</button>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+        <div id="requests-empty" class="empty-state {% if incoming_requests %}is-hidden{% endif %}">
+          <span class="empty-mark">✓</span><strong>All caught up</strong><p>New message requests will appear here.</p>
+        </div>
+      </div>
+    </section>
+    {% endblock %}
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (() => {
+    if (!document.getElementById('view-chats')) return;
+    const views = ['chats', 'contacts', 'requests'];
+    const viewNodes = new Map(views.map(name => [name, document.getElementById(`view-${name}`)]));
+    const navLinks = document.querySelectorAll('[data-view]');
+    const setView = (name, updateHash) => {
+      if (!viewNodes.has(name)) name = 'chats';
+      document.body.dataset.view = name;
+      viewNodes.forEach((node, key) => { node.hidden = key !== name; });
+      navLinks.forEach(link => {
+        if (link.classList.contains('nav-link')) {
+          link.classList.toggle('is-active', link.dataset.view === name);
+        }
+      });
+      if (updateHash && location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
+    };
+
+    navLinks.forEach(link => link.addEventListener('click', event => {
+      const name = link.dataset.view;
+      if (!name || !viewNodes.has(name)) return;
+      event.preventDefault();
+      setView(name, true);
+    }));
+    setView(views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chats', false);
+
+    const searchInput = document.getElementById('user-search-input');
+    const results = document.getElementById('search-results');
+    let searchTimer;
+
+    const showEmpty = (title, message) => {
+      results.replaceChildren();
+      const empty = document.createElement('div');
+      empty.className = 'empty-state compact-empty';
+      const mark = document.createElement('span');
+      mark.className = 'empty-mark';
+      mark.textContent = '⌕';
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      const detail = document.createElement('p');
+      detail.textContent = message;
+      empty.append(mark, heading, detail);
+      results.appendChild(empty);
+    };
+
+    const renderUsers = users => {
+      results.replaceChildren();
+      if (!users.length) {
+        showEmpty('No users found', 'Try another username.');
+        return;
+      }
+
+      users.forEach(user => {
+        const row = document.createElement('article');
+        row.className = 'directory-row';
+        const avatar = document.createElement('img');
+        avatar.className = 'user-avatar';
+        avatar.src = user.avatar_url;
+        avatar.alt = '';
+        const detail = document.createElement('span');
+        detail.className = 'directory-copy';
+        const name = document.createElement('strong');
+        name.textContent = user.username;
+        const email = document.createElement('small');
+        email.textContent = user.email || 'SecureChat user';
+        detail.append(name, email);
+        const requestButton = document.createElement('button');
+        requestButton.type = 'button';
+        requestButton.className = 'btn-secondary btn-small';
+        requestButton.textContent = 'Request chat';
+        requestButton.addEventListener('click', () => sendChatRequest(user.username));
+        row.append(avatar, detail, requestButton);
+        results.appendChild(row);
+      });
+    };
+
+    async function sendChatRequest(recipient) {
+      try {
+        const response = await fetch('/api/request/send', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({recipient})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not send request.');
+        if (data.status === 'already_connected') {
+          window.location.href = `/chat/${encodeURIComponent(recipient)}`;
+        } else {
+          const button = [...results.querySelectorAll('button')].find(item => item.closest('.directory-row')?.querySelector('.directory-copy strong')?.textContent === recipient);
+          if (button) {
+            button.textContent = data.status === 'pending' ? 'Request pending' : 'Request sent';
+            button.disabled = true;
+          }
+        }
+      } catch (error) {
+        window.alert(error.message);
+      }
+    }
+
+    if (searchInput && results) {
+      searchInput.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        const query = searchInput.value.trim();
+        if (!query) {
+          showEmpty('Search for someone', 'Matching usernames will appear here.');
+          return;
+        }
+        searchTimer = window.setTimeout(async () => {
+          try {
+            const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+            if (!response.ok) throw new Error('Search is unavailable right now.');
+            renderUsers(await response.json());
+          } catch (error) {
+            showEmpty('Search unavailable', error.message);
+          }
+        }, 220);
+      });
+    }
+
+    async function respondRequest(sender, action) {
+      try {
+        const response = await fetch('/api/request/respond', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sender, action})
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not update request.');
+        const box = document.getElementById(`req-box-${sender}`);
+        if (box) box.remove();
+        const count = document.getElementById('request-count');
+        const remaining = document.querySelectorAll('#pending-requests-list .request-item').length;
+        if (count) {
+          count.textContent = String(remaining);
+          count.hidden = remaining === 0;
+        }
+        document.getElementById('requests-empty')?.classList.toggle('is-hidden', remaining > 0);
+        if (action === 'accepted') window.location.href = `/chat/${encodeURIComponent(sender)}`;
+      } catch (error) {
+        window.alert(error.message);
+      }
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-sender][data-action]');
+      if (button) respondRequest(button.dataset.sender, button.dataset.action);
+    });
+
+    const socket = io();
+    socket.on('chat_request_received', data => {
+      const list = document.getElementById('pending-requests-list');
+      if (!list || document.getElementById(`req-box-${data.sender}`)) return;
+      const item = document.createElement('article');
+      item.className = 'request-item';
+      item.id = `req-box-${data.sender}`;
+      const avatar = document.createElement('img');
+      avatar.className = 'user-avatar';
+      avatar.src = data.avatar_url;
+      avatar.alt = '';
+      const copy = document.createElement('div');
+      copy.className = 'request-copy';
+      const name = document.createElement('strong');
+      name.textContent = data.sender;
+      const description = document.createElement('small');
+      description.textContent = 'wants to start a conversation';
+      copy.append(name, description);
+      const actions = document.createElement('div');
+      actions.className = 'request-actions';
+      [['Accept', 'accepted', 'btn-accept'], ['Decline', 'declined', 'btn-decline']].forEach(([text, action, className]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.dataset.sender = data.sender;
+        button.dataset.action = action;
+        button.textContent = text;
+        actions.appendChild(button);
+      });
+      item.append(avatar, copy, actions);
+      list.prepend(item);
+      const count = document.getElementById('request-count');
+      if (count) {
+        count.textContent = String(Number(count.textContent || 0) + 1);
+        count.hidden = false;
+      }
+      document.getElementById('requests-empty')?.classList.add('is-hidden');
+    });
+  })();
+</script>
+{% endblock %}

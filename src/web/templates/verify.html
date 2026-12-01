@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Gmail — SecureChat{% endblock %}
+
+{% block body %}
+<main class="auth-layout">
+  <section class="auth-story" aria-label="SecureChat verification">
+    <a class="brand-lockup" href="/" aria-label="SecureChat home"><img src="/static/img/logo.svg" alt="" class="brand-mark" /><span>SecureChat</span></a>
+    <div class="auth-story-copy">
+      <span class="eyebrow"><span class="status-dot"></span> ONE LAST STEP</span>
+      <h1>Confirm it’s really you.</h1>
+      <p>Verify the email address on your account before opening your conversations.</p>
+      <div class="auth-proof">
+        <span class="proof-icon" aria-hidden="true">10</span>
+        <span><strong>Codes expire in 10 minutes</strong><small>If the code expires, request another one from this page.</small></span>
+      </div>
+    </div>
+    <span class="auth-story-foot">A little more privacy, in every conversation.</span>
+  </section>
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-card-brand"><img src="/static/img/logo.svg" alt="" class="brand-mark" /><span>SecureChat</span></div>
+      <span class="eyebrow">EMAIL VERIFICATION</span>
+      <h2>Check your inbox</h2>
+      <p class="auth-subtitle">Enter the 6-digit code sent to <strong>{{ user.email }}</strong>.</p>
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+      <form method="POST" action="/verify" class="manual-form">
+        <label class="form-field">
+          <span>Verification code</span>
+          <input type="text" name="otp" class="input-field otp-input" placeholder="000000" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" required autofocus />
+        </label>
+        <button type="submit" class="btn-primary">Verify and continue <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="auth-switch">Didn’t receive the email? <a href="/resend-otp">Resend code</a></p>
+      <a href="/logout" class="auth-secondary-link">Sign out or change account</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

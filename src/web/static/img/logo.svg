@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#007AFF" />
+      <stop offset="100%" stop-color="#5856D6" />
+    </linearGradient>
+    <linearGradient id="chatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F2F2F7" />
+    </linearGradient>
+    <filter id="subtleShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.18" flood-color="#000000" />
+    </filter>
+  </defs>
+
+  <!-- iOS Squircle App Icon Base -->
+  <rect x="5" y="5" width="90" height="90" rx="22" fill="url(#shieldGrad)" filter="url(#subtleShadow)" />
+
+  <!-- Stylized Chat Bubble -->
+  <path d="M30 32 C30 25.5 35.5 20 42 20 L58 20 C64.5 20 70 25.5 70 32 L70 52 C70 58.5 64.5 64 58 64 L40 64 L30 73 L30 58 C30 58 30 32 30 32 Z" 
+        fill="url(#chatGrad)" />
+
+  <!-- Cryptographic Padlock (Centered inside bubble) -->
+  <!-- Lock Shackle -->
+  <path d="M44 42 L44 37 C44 33.7 46.7 31 50 31 C53.3 31 56 33.7 56 37 L56 42" 
+        fill="none" stroke="#007AFF" stroke-width="3" stroke-linecap="round" />
+  <!-- Lock Body -->
+  <rect x="41" y="42" width="18" height="14" rx="3.5" fill="#007AFF" />
+  <!-- Lock Keyhole -->
+  <circle cx="50" cy="48" r="1.8" fill="#FFFFFF" />
+  <path d="M49.2 49 L50.8 49 L51.2 52.5 L48.8 52.5 Z" fill="#FFFFFF" />
+</svg>

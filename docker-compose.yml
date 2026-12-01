@@ -1,0 +1,40 @@
+services:
+  # ── SecureChat Web Application ─────────────────────────────────────
+  securechat:
+    build: .
+    container_name: securechat-app
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file:
+      - .env
+    environment:
+      NGROK_AUTHTOKEN: ""
+    volumes:
+      - chat-data:/app/data
+    restart: unless-stopped
+    networks:
+      - chat-net
+
+  # ── Permanent ngrok Tunnel (Replaces Cloudflare) ────────────────────
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: securechat-tunnel
+    restart: unless-stopped
+    command:
+      - "http"
+      - "securechat:5000"
+      - "--url=${NGROK_DOMAIN:?Set NGROK_DOMAIN in .env}"
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?Set NGROK_AUTHTOKEN in .env}
+    depends_on:
+      securechat:
+        condition: service_healthy
+    networks:
+      - chat-net
+
+volumes:
+  chat-data:
+
+networks:
+  chat-net:
+    driver: bridge

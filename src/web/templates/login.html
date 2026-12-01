@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — SecureChat{% endblock %}
+
+{% block body %}
+<main class="auth-layout">
+  <section class="auth-story" aria-label="SecureChat overview">
+    <a class="brand-lockup" href="/" aria-label="SecureChat home">
+      <img src="/static/img/logo.svg" alt="" class="brand-mark" />
+      <span>SecureChat</span>
+    </a>
+    <div class="auth-story-copy">
+      <span class="eyebrow"><span class="status-dot"></span> PRIVATE MESSAGING</span>
+      <h1>A quieter space for the conversations that matter.</h1>
+      <p>Connect with people you trust and keep your conversations private.</p>
+      <div class="auth-proof">
+        <span class="proof-icon" aria-hidden="true">01</span>
+        <span><strong>Encrypted in your browser</strong><small>Messages use a browser-derived AES-GCM session key.</small></span>
+      </div>
+      <div class="auth-proof">
+        <span class="proof-icon" aria-hidden="true">02</span>
+        <span><strong>Account verification</strong><small>Confirm your email with a one-time code.</small></span>
+      </div>
+    </div>
+    <span class="auth-story-foot">A little more privacy, in every conversation.</span>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-card-brand">
+        <img src="/static/img/logo.svg" alt="" class="brand-mark" />
+        <span>SecureChat</span>
+      </div>
+      <span class="eyebrow">WELCOME BACK</span>
+      <h2>Sign in</h2>
+      <p class="auth-subtitle">Enter your account details to continue.</p>
+
+      {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      {% if google_enabled %}
+        <a href="/auth/google" class="btn-google">
+          <svg class="google-logo" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
+            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
+            <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
+            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/>
+          </svg>
+          Continue with Google
+        </a>
+        <div class="divider"><span>or continue with email</span></div>
+      {% endif %}
+
+      <form method="POST" action="/login" class="manual-form">
+        <label class="form-field">
+          <span>Username or email</span>
+          <input type="text" name="identifier" class="input-field" placeholder="you@example.com" required autocomplete="username" />
+        </label>
+        <label class="form-field">
+          <span>Password</span>
+          <input type="password" name="password" class="input-field" placeholder="Your password" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn-primary">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+
+      <p class="auth-switch">New to SecureChat? <a href="/register">Create an account</a></p>
+      <p class="auth-footnote">Private browser sessions are enabled after both peers complete key exchange.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

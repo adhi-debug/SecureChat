@@ -1,0 +1,122 @@
+{% extends "portal.html" %}
+
+{% block title %}{{ peer.username }} — SecureChat{% endblock %}
+{% block body_class %}chat-page{% endblock %}
+
+{% block chat_content %}
+<section class="chat-viewport" aria-label="Conversation with {{ peer.username }}">
+  <header class="chat-header-inline">
+    <div class="chat-heading">
+      <a href="/portal" class="chat-back-link" aria-label="Back to conversations">←</a>
+      <img src="{{ peer.avatar_url }}" alt="" class="peer-avatar" />
+      <div class="peer-meta">
+        <strong class="peer-name">{{ peer.username }}</strong>
+        <span class="peer-presence"><span class="connected-dot offline" id="connected-dot"></span><span id="peer-presence-label">Checking presence</span></span>
+      </div>
+    </div>
+    <div class="chat-header-actions">
+      <button id="block-contact-btn" class="btn-secondary btn-small" type="button">Block</button>
+      <button id="report-contact-btn" class="btn-secondary btn-small" type="button">Report</button>
+      <details class="chat-tools-menu">
+        <summary class="btn-secondary btn-small" aria-label="Conversation tools">Tools</summary>
+        <div class="chat-tools-menu-list">
+          <button id="export-chat-btn" type="button" title="Download decrypted text only. Images and attachments are excluded.">Export text only</button>
+          <button id="clear-chat-btn" type="button" title="Hide this conversation's current history only for you.">Clear chat for me</button>
+        </div>
+      </details>
+      <button id="toggle-crypto-panel" class="security-pill" type="button" aria-expanded="false" aria-controls="crypto-inspector">
+        <span class="security-pill-dot"></span>
+        <span id="crypto-fingerprint-badge">Key exchange pending</span>
+        <span aria-hidden="true">⌄</span>
+      </button>
+    </div>
+  </header>
+
+  <aside id="crypto-inspector" class="crypto-inspector-panel" hidden aria-label="Encryption session details">
+    <div class="inspector-heading">
+      <div><span class="eyebrow">SESSION DETAILS</span><h2>Browser encryption</h2></div>
+      <button type="button" class="icon-button" id="close-crypto-panel" aria-label="Close encryption details">×</button>
+    </div>
+    <div class="crypto-spec-grid">
+      <div class="crypto-fact"><span>Key agreement</span><strong>ECDH · P-256</strong></div>
+      <div class="crypto-fact"><span>Payload encryption</span><strong>AES-GCM · 256-bit</strong></div>
+      <div class="crypto-fact"><span>Transport</span><strong>Socket.IO relay</strong></div>
+      <div class="crypto-fact"><span>Safety number</span><strong id="inspector-fingerprint">Waiting for key exchange</strong></div>
+    </div>
+    <p class="crypto-warning" id="key-trust-status" role="status">Messages and images stay encrypted here until you compare this safety number with your contact over a separate trusted channel.</p>
+    <button type="button" class="btn-secondary btn-small" id="trust-peer-key-btn" disabled>I compared the safety number</button>
+    <p class="crypto-warning">A changed key can mean the contact reinstalled the app or a key-exchange attack. Verify it out of band before accepting. The standalone TCP peer path is separate from this web chat.</p>
+    <div class="nonce-line">Latest AES-GCM nonce <code id="inspector-last-nonce">Not available</code></div>
+  </aside>
+
+  <div class="chat-connection-note" id="chat-encryption-status" role="status" aria-live="polite">
+    <span class="status-dot"></span>
+    <span>Waiting for both peers to complete browser key exchange. Messages stay disabled until a session key is ready.</span>
+  </div>
+
+  <div class="messages-area" id="messages" role="log" aria-live="polite" aria-label="Messages">
+    {% if history %}
+      {% for msg in history %}
+        {% if msg.message_type == 'reaction' %}
+        <div class="reaction-record" hidden
+             data-id="{{ msg.id }}"
+             data-ciphertext="{{ msg.ciphertext }}"
+             data-nonce="{{ msg.nonce }}"
+             data-sender="{{ msg.sender }}"
+             data-target-id="{{ msg.target_message_id }}"
+             data-delivered="{{ msg.delivered }}"></div>
+        {% else %}
+        <div class="bubble-wrap {% if msg.sender == user.username %}sent{% else %}recv{% endif %}"
+             data-id="{{ msg.id }}"
+             data-ciphertext="{{ msg.ciphertext }}"
+             data-nonce="{{ msg.nonce }}"
+             data-tag="{{ msg.tag }}"
+             data-type="{{ msg.message_type }}"
+             data-sender="{{ msg.sender }}"
+             data-is-mine="{{ 'true' if msg.sender == user.username else 'false' }}"
+             data-delivered="{{ msg.delivered }}"
+             data-ts="{{ msg.timestamp }}">
+          {% if msg.message_type == 'image' %}
+            <div class="encrypted-image-placeholder" data-media-placeholder>Encrypted image · decrypting</div>
+          {% else %}
+            <div class="bubble text-bubble-content">Encrypted message · decrypting</div>
+          {% endif %}
+          <div class="bubble-time">{{ msg.time_formatted }}</div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <div class="empty-state chat-empty-state">
+        <span class="empty-mark">✦</span>
+        <strong>Your conversation starts here</strong>
+        <p>Messages will appear after the browser key exchange is complete.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <footer class="input-bar-inline">
+    <label for="image-input" class="image-btn" title="Share an encrypted image">
+      <span aria-hidden="true">＋</span>
+      <input type="file" id="image-input" accept="image/*" hidden />
+    </label>
+    <textarea id="message-input" class="message-textarea" placeholder="Write a message…" rows="1" maxlength="4096" autocomplete="off" spellcheck="true" aria-label="Write a message"></textarea>
+    <button id="send-btn" class="send-btn" type="button" disabled aria-label="Send encrypted message">↑</button>
+  </footer>
+  <p class="message-moderation-warning" id="message-moderation-warning" role="status" aria-live="polite" hidden>
+    This draft matches the severe-abuse filter. Edit it to send; everyday profanity is allowed.
+  </p>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Image viewer">
+    <button type="button" class="lightbox-close" aria-label="Close image">×</button>
+    <img src="" alt="Shared image" id="lightbox-img" />
+  </div>
+</section>
+
+<script>
+  window.__CURRENT_USER__ = {{ user | tojson }};
+  window.__PEER_USER__ = {{ peer | tojson }};
+  window.__MAX_IMAGE_BYTES__ = {{ config.get('MAX_CONTENT_LENGTH', 8388608) | tojson }};
+</script>
+<script src="/static/js/message-moderation.js"></script>
+<script src="/static/js/chat.js"></script>
+{% endblock %}
